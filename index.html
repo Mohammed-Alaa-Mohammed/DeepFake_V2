@@ -1,0 +1,1855 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DeepGuard - حماية الصور من التزييف العميق</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="icon" href="https://www.cybercure.in/consulting/storage/2023/12/deepfake.webp">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --secondary-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --success-gradient: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            --danger-gradient: linear-gradient(135deg, #fc466b 0%, #3f5efb 100%);
+            --dark-gradient: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            --glass-bg: rgba(255, 255, 255, 0.1);
+            --glass-border: rgba(255, 255, 255, 0.2);
+            --shadow-primary: 0 20px 40px rgba(102, 126, 234, 0.3);
+            --shadow-hover: 0 30px 60px rgba(102, 126, 234, 0.4);
+            --bg-primary: #667eea;
+            --bg-secondary: #764ba2;
+            --text-primary: #ffffff;
+            --text-secondary: rgba(255, 255, 255, 0.9);
+            --card-bg: rgba(255, 255, 255, 0.1);
+            --card-border: rgba(255, 255, 255, 0.2);
+            --nav-bg: rgba(255, 255, 255, 0.15);
+            --nav-border: rgba(255, 255, 255, 0.2);
+            --upload-bg: rgba(255, 255, 255, 0.05);
+            --upload-border: rgba(255, 255, 255, 0.5);
+        }
+
+        [data-theme="light"] {
+            --primary-gradient: linear-gradient(135deg, #a7c0fd 0%, #c2e9fb 100%);
+            --secondary-gradient: linear-gradient(135deg, #ff9a9e 0%, #fad0c4 100%);
+            --success-gradient: linear-gradient(135deg, #56ab2f 0%, #a8e063 100%);
+            --danger-gradient: linear-gradient(135deg, #ff5858 0%, #f09819 100%);
+            --dark-gradient: linear-gradient(135deg, #757f9a 0%, #d7dde8 100%);
+            --glass-bg: rgba(255, 255, 255, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.8);
+            --shadow-primary: 0 20px 40px rgba(0, 0, 0, 0.1);
+            --shadow-hover: 0 30px 60px rgba(0, 0, 0, 0.15);
+            --bg-primary: #a7c0fd;
+            --bg-secondary: #c2e9fb;
+            --text-primary: #2c3e50;
+            --text-secondary: #34495e;
+            --card-bg: rgba(255, 255, 255, 0.7);
+            --card-border: rgba(255, 255, 255, 0.8);
+            --nav-bg: rgba(255, 255, 255, 0.8);
+            --nav-border: rgba(255, 255, 255, 0.9);
+            --upload-bg: rgba(255, 255, 255, 0.5);
+            --upload-border: rgba(0, 0, 0, 0.2);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        body {
+            font-family: 'Cairo', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--primary-gradient);
+            background-attachment: fixed;
+            overflow-x: hidden;
+            line-height: 1.6;
+            color: var(--text-primary);
+        }
+
+        /* Animated Background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(120, 119, 198, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(255, 119, 198, 0.3) 0%, transparent 50%);
+            z-index: -2;
+            animation: backgroundMove 20s ease-in-out infinite;
+        }
+
+        [data-theme="light"] body::before {
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(167, 192, 253, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(194, 233, 251, 0.3) 0%, transparent 50%);
+        }
+
+        @keyframes backgroundMove {
+            0%, 100% { transform: translate(0px, 0px) rotate(0deg); }
+            33% { transform: translate(30px, -30px) rotate(120deg); }
+            66% { transform: translate(-20px, 20px) rotate(240deg); }
+        }
+
+        /* Glass Effect */
+        .glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Custom Navbar */
+        .navbar-custom {
+            background: var(--nav-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--nav-border);
+            padding: 1rem 0;
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 1000;
+            transition: all 0.3s ease;
+        }
+
+        .navbar-custom.scrolled {
+            background: var(--nav-bg);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.8rem;
+            color: var(--text-primary) !important;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .navbar-brand i {
+            background: var(--secondary-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-size: 2rem;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .navbar-nav .nav-link {
+            color: var(--text-secondary) !important;
+            font-weight: 500;
+            margin: 0 10px;
+            padding: 8px 20px !important;
+            border-radius: 25px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .navbar-nav .nav-link::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 255, 255, 0.2);
+            transition: left 0.3s ease;
+            z-index: -1;
+        }
+
+        .navbar-nav .nav-link:hover::before {
+            left: 0;
+        }
+
+        .navbar-nav .nav-link:hover {
+            color: var(--text-primary) !important;
+            transform: translateY(-2px);
+        }
+
+        .navbar-toggler {
+            border: none;
+            color: var(--text-primary);
+        }
+
+        .navbar-toggler:focus {
+            box-shadow: none;
+        }
+
+        /* Theme Toggle */
+        .theme-toggle {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            width: 50px;
+            height: 26px;
+            border-radius: 50px;
+            position: relative;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            padding: 0 3px;
+            margin-left: 15px;
+        }
+
+        .theme-toggle-handle {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--secondary-gradient);
+            position: absolute;
+            transition: all 0.3s ease;
+        }
+
+        [data-theme="light"] .theme-toggle-handle {
+            transform: translateX(24px);
+        }
+
+        /* Hero Section */
+        .hero-section {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            padding-top: 120px;
+            position: relative;
+        }
+
+        .hero-content h1 {
+            font-size: 3.5rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 2rem;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+            animation: slideInUp 1s ease-out;
+        }
+
+        .hero-content p {
+            font-size: 1.3rem;
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+            animation: slideInUp 1s ease-out 0.2s both;
+        }
+
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .hero-buttons {
+            animation: slideInUp 1s ease-out 0.4s both;
+        }
+
+        .btn-primary-custom {
+            background: var(--secondary-gradient);
+            border: none;
+            padding: 15px 40px;
+            border-radius: 50px;
+            color: white;
+            font-weight: 600;
+            font-size: 1.1rem;
+            box-shadow: var(--shadow-primary);
+            transition: all 0.3s ease;
+            margin: 0 10px;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-primary-custom:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-hover);
+            color: white;
+        }
+
+        .btn-outline-custom {
+            background: transparent;
+            border: 2px solid var(--text-secondary);
+            padding: 13px 40px;
+            border-radius: 50px;
+            color: var(--text-primary);
+            font-weight: 600;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+            margin: 0 10px;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-outline-custom:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: var(--text-primary);
+            color: var(--text-primary);
+            transform: translateY(-5px);
+        }
+
+        /* Upload Section */
+        .upload-section {
+            padding: 100px 0;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+        }
+
+        .upload-area {
+            border: 3px dashed var(--upload-border);
+            border-radius: 20px;
+            padding: 60px 30px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            background: var(--upload-bg);
+            min-height: 300px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .upload-area:hover {
+            border-color: var(--text-primary);
+            background: var(--upload-bg);
+            transform: scale(1.02);
+        }
+
+        .upload-area.dragover {
+            border-color: #f093fb;
+            background: rgba(240, 147, 251, 0.1);
+        }
+
+        .upload-icon {
+            font-size: 4rem;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .upload-area:hover .upload-icon {
+            color: var(--text-primary);
+            transform: scale(1.1);
+        }
+
+        .upload-text {
+            color: var(--text-secondary);
+            font-size: 1.2rem;
+            margin-bottom: 10px;
+        }
+
+        .upload-subtext {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            opacity: 0.8;
+        }
+
+        /* Features Section */
+        .features-section {
+            padding: 100px 0;
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        .feature-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(15px);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 40px 30px;
+            text-align: center;
+            height: 100%;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-10px);
+            background: var(--card-bg);
+            box-shadow: 0 30px 60px rgba(0, 0, 0, 0.2);
+        }
+
+        .feature-icon {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: var(--secondary-gradient);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 20px;
+            font-size: 2rem;
+            transition: all 0.3s ease;
+        }
+
+        .feature-card:hover .feature-icon {
+            transform: rotate(360deg) scale(1.1);
+        }
+
+        .feature-title {
+            color: var(--text-primary);
+            font-size: 1.4rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .feature-desc {
+            color: var(--text-secondary);
+            line-height: 1.6;
+        }
+
+        /* Results Section */
+        .results-section {
+            padding: 80px 0;
+            background: rgba(255, 255, 255, 0.05);
+            display: none;
+        }
+
+        .result-card {
+            background: var(--card-bg);
+            backdrop-filter: blur(15px);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            padding: 30px;
+            margin: 20px 0;
+        }
+
+        .result-authentic {
+            border-left: 5px solid #38ef7d;
+        }
+
+        .result-fake {
+            border-left: 5px solid #fc466b;
+        }
+
+        .result-title {
+            color: var(--text-primary);
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .result-percentage {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin: 20px 0;
+        }
+
+        .percentage-authentic {
+            color: #38ef7d;
+        }
+
+        .percentage-fake {
+            color: #fc466b;
+        }
+
+        .progress-custom {
+            height: 10px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.2);
+            margin: 20px 0;
+        }
+
+        .progress-bar-custom {
+            border-radius: 10px;
+            transition: width 1s ease;
+        }
+
+        .progress-authentic {
+            background: var(--success-gradient);
+        }
+
+        .progress-fake {
+            background: var(--danger-gradient);
+        }
+
+        /* Analysis Details */
+        .analysis-details {
+            margin-top: 30px;
+        }
+
+        .detail-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .detail-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: 15px;
+            flex-shrink: 0;
+        }
+
+        .detail-icon.authentic {
+            background: rgba(56, 239, 125, 0.2);
+            color: #38ef7d;
+        }
+
+        .detail-icon.fake {
+            background: rgba(252, 70, 107, 0.2);
+            color: #fc466b;
+        }
+
+        .detail-text {
+            color: var(--text-secondary);
+        }
+
+        .detail-value {
+            margin-right: auto;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        /* Footer */
+        .footer {
+            background: var(--dark-gradient);
+            padding: 60px 0 30px;
+            color: white;
+        }
+
+        .footer-content {
+            text-align: center;
+        }
+
+        .footer h5 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+
+        .footer p {
+            color: var(--text-secondary);
+            margin-bottom: 30px;
+        }
+
+        .social-links {
+            margin: 30px 0;
+        }
+
+        .social-link {
+            display: inline-block;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            text-decoration: none;
+            margin: 0 10px;
+            line-height: 50px;
+            text-align: center;
+            font-size: 1.2rem;
+            transition: all 0.3s ease;
+        }
+
+        .social-link:hover {
+            background: var(--secondary-gradient);
+            color: white;
+            transform: translateY(-5px);
+        }
+
+        .copyright {
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            margin-top: 40px;
+            padding-top: 20px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        /* Loading Animation */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #f093fb;
+            animation: spin 1s ease-in-out infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Analysis Steps */
+        .analysis-steps {
+            display: flex;
+            justify-content: space-between;
+            margin: 30px 0;
+            position: relative;
+        }
+
+        .analysis-steps::before {
+            content: '';
+            position: absolute;
+            top: 20px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.2);
+            z-index: 1;
+        }
+
+        .step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        .step-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 10px;
+            color: var(--text-secondary);
+        }
+
+        .step.active .step-icon {
+            background: var(--secondary-gradient);
+            color: white;
+        }
+
+        .step.completed .step-icon {
+            background: var(--success-gradient);
+            color: white;
+        }
+
+        .step-text {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .step.active .step-text {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .hero-content h1 {
+                font-size: 2.5rem;
+            }
+            
+            .hero-content p {
+                font-size: 1.1rem;
+            }
+            
+            .btn-primary-custom,
+            .btn-outline-custom {
+                padding: 12px 30px;
+                font-size: 1rem;
+                margin: 5px;
+                display: block;
+                text-align: center;
+            }
+            
+            .upload-area {
+                padding: 40px 20px;
+                min-height: 250px;
+            }
+            
+            .feature-card {
+                margin-bottom: 30px;
+            }
+
+            .analysis-steps {
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 20px;
+            }
+
+            .analysis-steps::before {
+                display: none;
+            }
+        }
+
+        /* Hide file input */
+        #imageInput {
+            display: none;
+        }
+
+        /* Image preview */
+        .image-preview {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 15px;
+            margin: 20px auto;
+            display: none;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Custom Section Titles */
+        .section-title {
+            color: var(--text-primary);
+            font-size: 2.5rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 60px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .section-subtitle {
+            color: var(--text-secondary);
+            font-size: 1.2rem;
+            text-align: center;
+            margin-bottom: 60px;
+        }
+
+        /* Floating elements */
+        .floating {
+            animation: floating 3s ease-in-out infinite;
+        }
+
+        @keyframes floating {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+
+        /* Toast notifications */
+        .toast-container {
+            position: fixed;
+            top: 100px;
+            left: 20px;
+            z-index: 9999;
+        }
+
+        .toast {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 15px 20px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transform: translateX(-100%);
+            transition: transform 0.3s ease;
+            max-width: 350px;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        .toast-icon {
+            margin-left: 10px;
+            font-size: 1.2rem;
+        }
+
+        .toast-success .toast-icon {
+            color: #38ef7d;
+        }
+
+        .toast-error .toast-icon {
+            color: #fc466b;
+        }
+
+        .toast-warning .toast-icon {
+            color: #ffcc00;
+        }
+
+        .toast-info .toast-icon {
+            color: #4fc3f7;
+        }
+
+        .toast-message {
+            color: var(--text-primary);
+            flex: 1;
+        }
+
+        .toast-close {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 1.1rem;
+            margin-right: 5px;
+        }
+
+        /* Report Download Button */
+        .report-download {
+            display: flex;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        /* Security Shield */
+        .security-shield {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            background: var(--secondary-gradient);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.5rem;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            cursor: pointer;
+            z-index: 100;
+            animation: pulse 2s infinite;
+        }
+
+        /* Screenshot Protection Overlay */
+        .screenshot-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            display: none;
+        }
+
+        .screenshot-alert {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .screenshot-alert h3 {
+            color: var(--text-primary);
+            margin-bottom: 20px;
+        }
+
+        .screenshot-alert p {
+            color: var(--text-secondary);
+            margin-bottom: 25px;
+        }
+
+        /* Watermark */
+        .watermark {
+            position: fixed;
+            bottom: 10px;
+            left: 10px;
+            color: rgba(255, 255, 255, 0.1);
+            font-size: 0.8rem;
+            z-index: -1;
+            user-select: none;
+        }
+
+        [data-theme="light"] .watermark {
+            color: rgba(0, 0, 0, 0.1);
+        }
+
+        /* Real-time notification badge */
+        .notification-badge {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            background: var(--danger-gradient);
+            color: white;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            font-weight: bold;
+            z-index: 999;
+            animation: pulse 1.5s infinite;
+        }
+
+        /* Print styles for report */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #reportSection, #reportSection * {
+                visibility: visible;
+            }
+            #reportSection {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Watermark -->
+    <div class="watermark" id="watermark">DeepGuard - Secure Image Analysis</div>
+
+    <!-- Screenshot Protection Overlay -->
+    <div class="screenshot-overlay" id="screenshotOverlay">
+        <div class="screenshot-alert glass">
+            <i class="fas fa-shield-alt" style="font-size: 3rem; color: #fc466b; margin-bottom: 20px;"></i>
+            <h3>تنبيه أمان!</h3>
+            <p>تم اكتشاف محاولة لأخذ لقطة شاشة. يرجى عدم مشاركة نتائج التحليل مع أشخاص غير موثوق بهم.</p>
+            <button class="btn-primary-custom" onclick="document.getElementById('screenshotOverlay').style.display = 'none'">
+                فهمت
+            </button>
+        </div>
+    </div>
+
+    <!-- Security Shield -->
+    <div class="security-shield" onclick="showSecurityInfo()">
+        <i class="fas fa-shield-alt"></i>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Notification Badge -->
+    <div class="notification-badge" id="notificationBadge" style="display: none;">!</div>
+
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-custom">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-shield-alt"></i>
+                DeepGuard
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <i class="fas fa-bars"></i>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="#home">الرئيسية</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#scan">فحص الصور</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#features">المميزات</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#about">حولنا</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#contact">التواصل</a>
+                    </li>
+                    <li class="nav-item d-flex align-items-center">
+                        <div class="theme-toggle" id="themeToggle">
+                            <div class="theme-toggle-handle"></div>
+                        </div>
+                        <span class="nav-link" style="cursor: pointer;" id="themeText">الوضع الداكن</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="home" class="hero-section">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-lg-6">
+                    <div class="hero-content">
+                        <h1>احمِ صورك من التزييف العميق</h1>
+                        <p>تقنية متقدمة للكشف عن الصور المزيفة والمعدلة بالذكاء الاصطناعي بدقة عالية وسرعة فائقة</p>
+                        <div class="hero-buttons">
+                            <a href="#scan" class="btn-primary-custom">
+                                <i class="fas fa-search me-2"></i>
+                                ابدأ الفحص الآن
+                            </a>
+                            <a href="#features" class="btn-outline-custom">
+                                <i class="fas fa-info-circle me-2"></i>
+                                اعرف المزيد
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="text-center floating">
+                        <i class="fas fa-shield-alt" style="font-size: 15rem; opacity: 0.2;"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Upload Section -->
+    <section id="scan" class="upload-section">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-8 mx-auto">
+                    <h2 class="section-title">فحص الصور</h2>
+                    <p class="section-subtitle">قم برفع الصورة التي تريد فحصها للتأكد من أصالتها</p>
+                    
+                    <div class="upload-area glass" id="uploadArea">
+                        <div class="upload-icon">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                        </div>
+                        <div class="upload-text">اضغط هنا لرفع الصورة</div>
+                        <div class="upload-subtext">أو اسحب الصورة إلى هنا</div>
+                        <div class="upload-subtext mt-2">الصيغ المدعومة: JPG, PNG, GIF (حد أقصى 10MB)</div>
+                    </div>
+                    
+                    <input type="file" id="imageInput" accept="image/*">
+                    <img id="imagePreview" class="image-preview" alt="معاينة الصورة">
+                    
+                    <div class="analysis-steps" id="analysisSteps">
+                        <div class="step" id="step1">
+                            <div class="step-icon">
+                                <i class="fas fa-upload"></i>
+                            </div>
+                            <div class="step-text">تم الرفع</div>
+                        </div>
+                        <div class="step" id="step2">
+                            <div class="step-icon">
+                                <i class="fas fa-cog"></i>
+                            </div>
+                            <div class="step-text">جاري التحليل</div>
+                        </div>
+                        <div class="step" id="step3">
+                            <div class="step-icon">
+                                <i class="fas fa-search"></i>
+                            </div>
+                            <div class="step-text">فحص البيانات</div>
+                        </div>
+                        <div class="step" id="step4">
+                            <div class="step-icon">
+                                <i class="fas fa-chart-bar"></i>
+                            </div>
+                            <div class="step-text">النتائج</div>
+                        </div>
+                    </div>
+                    
+                    <div class="text-center mt-4">
+                        <button id="analyzeBtn" class="btn-primary-custom" style="display: none;" onclick="analyzeImage()">
+                            <i class="fas fa-microscope me-2"></i>
+                            بدء التحليل
+                        </button>
+                    </div>
+                    
+                    <div class="loading" id="loadingDiv">
+                        <div class="spinner"></div>
+                        <div>جاري تحليل الصورة...</div>
+                        <div class="opacity-75">قد يستغرق الأمر بضع ثواني</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Results Section -->
+    <section id="results" class="results-section">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-10 mx-auto">
+                    <h2 class="section-title">نتائج التحليل</h2>
+                    
+                    <div id="resultCard" class="result-card">
+                        <div class="result-title">
+                            <i id="resultIcon" class="fas fa-check-circle me-2"></i>
+                            <span id="resultText">الصورة أصلية</span>
+                        </div>
+                        
+                        <div class="row align-items-center">
+                            <div class="col-md-6">
+                                <div id="resultPercentage" class="result-percentage percentage-authentic">95%</div>
+                                <div class="opacity-75">مستوى الثقة</div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="progress-custom">
+                                    <div id="progressBar" class="progress-bar-custom progress-authentic" style="width: 95%"></div>
+                                </div>
+                                <div class="opacity-75">دقة التحليل</div>
+                            </div>
+                        </div>
+                        
+                        <div class="analysis-details mt-4">
+                            <h5 class="mb-3">تفاصيل التحليل:</h5>
+                            <div id="analysisDetails">
+                                <!-- Will be populated by JavaScript -->
+                            </div>
+                        </div>
+
+                        <div class="report-download">
+                            <button class="btn-primary-custom" onclick="generateReport()">
+                                <i class="fas fa-download me-2"></i>
+                                تحميل التقرير
+                            </button>
+                        </div>
+                        
+                        <div class="text-center mt-4">
+                            <button class="btn-outline-custom" onclick="resetAnalysis()">
+                                <i class="fas fa-refresh me-2"></i>
+                                فحص صورة أخرى
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Report Section (Hidden) -->
+    <section id="reportSection" style="display: none;">
+        <div class="container">
+            <div class="row">
+                <div class="col-lg-10 mx-auto">
+                    <h2 class="text-center mb-4">تقرير DeepGuard</h2>
+                    <div class="report-header">
+                        <p><strong>تاريخ التقرير:</strong> <span id="reportDate"></span></p>
+                        <p><strong>نتيجة التحليل:</strong> <span id="reportResult"></span></p>
+                        <p><strong>مستوى الثقة:</strong> <span id="reportConfidence"></span></p>
+                    </div>
+                    <div class="report-body">
+                        <h4>تفاصيل التحليل:</h4>
+                        <div id="reportDetails"></div>
+                    </div>
+                    <div class="report-footer mt-4">
+                        <p>تم إنشاء هذا التقرير بواسطة DeepGuard - نظام كشف التزييف العميق</p>
+                        <p>© 2025 DeepGuard. جميع الحقوق محفوظة</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="features-section">
+        <div class="container">
+            <h2 class="section-title">مميزات النظام</h2>
+            <p class="section-subtitle">تقنيات متطورة لضمان أعلى دقة في الكشف</p>
+            
+            <div class="row">
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <i class="fas fa-brain"></i>
+                        </div>
+                        <h4 class="feature-title">ذكاء اصطناعي متقدم</h4>
+                        <p class="feature-desc">خوارزميات التعلم العميق المدربة على ملايين الصور لضمان أعلى دقة في الكشف</p>
+                    </div>
+                </div>
+                
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <i class="fas fa-bolt"></i>
+                        </div>
+                        <h4 class="feature-title">سرعة فائقة</h4>
+                        <p class="feature-desc">تحليل سريع للصور في ثوانٍ معدودة مع الحفاظ على الدقة العالية</p>
+                    </div>
+                </div>
+                
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <i class="fas fa-lock"></i>
+                        </div>
+                        <h4 class="feature-title">أمان وخصوصية</h4>
+                        <p class="feature-desc">جميع الصور محمية بأعلى معايير الأمان ولا يتم حفظها على خوادمنا</p>
+                    </div>
+                </div>
+                
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <i class="fas fa-chart-line"></i>
+                        </div>
+                        <h4 class="feature-title">دقة عالية</h4>
+                        <p class="feature-desc">نسبة دقة تصل إلى 99.5% في كشف التزييف والتعديلات المختلفة</p>
+                    </div>
+                </div>
+                
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <i class="fas fa-mobile-alt"></i>
+                        </div>
+                        <h4 class="feature-title">يعمل على جميع الأجهزة</h4>
+                        <p class="feature-desc">متوافق مع الهواتف الذكية والحواسيب واللوحية</p>
+                    </div>
+                </div>
+                
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <div class="feature-card">
+                        <div class="feature-icon">
+                            <i class="fas fa-file-alt"></i>
+                        </div>
+                        <h4 class="feature-title">تقارير مفصلة</h4>
+                        <p class="feature-desc">تقارير شاملة توضح تفاصيل التحليل ونقاط القوة والضعف في الصورة</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer id="about" class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="row">
+                    <div class="col-lg-8 mx-auto text-center">
+                        <h5><i class="fas fa-shield-alt me-2"></i>DeepGuard</h5>
+                        <p>منصة احترافية لحماية الصور من التزييف العميق باستخدام أحدث تقنيات الذكاء الاصطناعي. نلتزم بحماية خصوصيتك وضمان أمان بياناتك.</p>
+                        
+                        <div class="social-links">
+                            <a href="#" class="social-link"><i class="fab fa-facebook-f"></i></a>
+                            <a href="#" class="social-link"><i class="fab fa-twitter"></i></a>
+                            <a href="#" class="social-link"><i class="fab fa-linkedin-in"></i></a>
+                            <a href="#" class="social-link"><i class="fab fa-github"></i></a>
+                            <a href="#" class="social-link"><i class="fab fa-instagram"></i></a>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="copyright">
+                    <p>&copy; 2025 DeepGuard. جميع الحقوق محفوظة للمطور محمد علاء</p>
+                    <p>تم التطوير بـ <i class="fas fa-heart" style="color: #f093fb;"></i> باستخدام أحدث التقنيات</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Contact Section -->
+    <section id="contact" class="upload-section">
+        <div class="container">
+            <h2 class="section-title">تواصل معنا</h2>
+            <p class="section-subtitle">نحن هنا لمساعدتك في أي استفسار</p>
+            
+            <div class="row">
+                <div class="col-lg-8 mx-auto">
+                    <div class="glass p-5">
+                        <div class="row">
+                            <div class="col-md-6 mb-4">
+                                <div class="contact-item text-center">
+                                    <div class="feature-icon mb-3">
+                                        <i class="fas fa-envelope"></i>
+                                    </div>
+                                    <h5 class="mb-2">البريد الإلكتروني</h5>
+                                    <p class="opacity-75">info@deepguard.com</p>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-4">
+                                <div class="contact-item text-center">
+                                    <div class="feature-icon mb-3">
+                                        <i class="fas fa-phone"></i>
+                                    </div>
+                                    <h5 class="mb-2">الهاتف</h5>
+                                    <p class="opacity-75">+966538886324</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-4">
+                            <form id="contactForm">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <input type="text" class="form-control glass-input" placeholder="مثال عزيزه" required>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <input type="email" class="form-control glass-input" placeholder="بريدك الإلكتروني" required>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <input type="text" class="form-control glass-input" placeholder="موضوع الرسالة" required>
+                                </div>
+                                <div class="mb-4">
+                                    <textarea class="form-control glass-input" rows="5" placeholder="نص الرسالة" required></textarea>
+                                </div>
+                                <div class="text-center">
+                                    <button type="submit" class="btn-primary-custom">
+                                        <i class="fas fa-paper-plane me-2"></i>
+                                        إرسال الرسالة
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Theme management
+        const themeToggle = document.getElementById('themeToggle');
+        const themeText = document.getElementById('themeText');
+        const currentTheme = localStorage.getItem('theme') || 'dark';
+        
+        document.documentElement.setAttribute('data-theme', currentTheme);
+        updateThemeText(currentTheme);
+        
+        themeToggle.addEventListener('click', () => {
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            updateThemeText(newTheme);
+            
+            showToast(`تم التبديل إلى الوضع ${newTheme === 'dark' ? 'الداكن' : 'الفاتح'}`, 'success');
+        });
+        
+        function updateThemeText(theme) {
+            themeText.textContent = theme === 'dark' ? 'الوضع الداكن' : 'الوضع الفاتح';
+        }
+
+        // Toast notification system
+        function showToast(message, type = 'success', duration = 3000) {
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.innerHTML = `
+                <div class="toast-icon">
+                    <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : type === 'warning' ? 'exclamation-triangle' : 'info-circle'}"></i>
+                </div>
+                <div class="toast-message">${message}</div>
+                <button class="toast-close" onclick="this.parentElement.remove()">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+            
+            document.getElementById('toastContainer').appendChild(toast);
+            
+            setTimeout(() => {
+                toast.classList.add('show');
+            }, 100);
+            
+            if (duration > 0) {
+                setTimeout(() => {
+                    toast.classList.remove('show');
+                    setTimeout(() => {
+                        toast.remove();
+                    }, 300);
+                }, duration);
+            }
+            
+            // Show notification badge
+            document.getElementById('notificationBadge').style.display = 'flex';
+            setTimeout(() => {
+                document.getElementById('notificationBadge').style.display = 'none';
+            }, 5000);
+        }
+
+        // Security info function
+        function showSecurityInfo() {
+            showToast('نظام الحماية نشط! يتم مراقبة أي محاولات لأخذ لقطات شاشة.', 'info', 5000);
+        }
+
+        // Screenshot detection
+        function setupScreenshotDetection() {
+            // Listen for key events (Print Screen key)
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'PrintScreen' || (e.keyCode === 44 && e.ctrlKey)) {
+                    e.preventDefault();
+                    document.getElementById('screenshotOverlay').style.display = 'flex';
+                    showToast('تم اكتشاف محاولة لأخذ لقطة شاشة!', 'warning', 3000);
+                    
+                    // Simulate taking a screenshot of the watermark only
+                    setTimeout(() => {
+                        showToast('تم أخذ لقطة شاشة ولكنها محمية بواسطة DeepGuard', 'info', 3000);
+                    }, 1000);
+                }
+            });
+
+            // Listen for right-click attempts
+            document.addEventListener('contextmenu', function(e) {
+                e.preventDefault();
+                showToast('تم تعطيل右键菜单 لحماية المحتوى', 'info', 3000);
+            });
+
+            // Periodically check for screenshot attempts
+            setInterval(() => {
+                // This is a simulated check - in a real app, you would use more advanced techniques
+                if (Math.random() < 0.01) {
+                    showToast('يتم مراقبة النشاط المشبوه على الصفحة', 'info', 3000);
+                }
+            }, 30000);
+        }
+
+        // Generate PDF report
+        function generateReport() {
+            showToast('جاري إنشاء التقرير...', 'info', 2000);
+            
+            // Populate report data
+            document.getElementById('reportDate').textContent = new Date().toLocaleDateString('ar-EG');
+            document.getElementById('reportResult').textContent = document.getElementById('resultText').textContent;
+            document.getElementById('reportConfidence').textContent = document.getElementById('resultPercentage').textContent;
+            document.getElementById('reportDetails').innerHTML = document.getElementById('analysisDetails').innerHTML;
+            
+            // Create PDF
+            const element = document.getElementById('reportSection');
+            element.style.display = 'block';
+            
+            const opt = {
+                margin: 10,
+                filename: 'deepguard-report.pdf',
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: { scale: 2 },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+            
+            html2pdf().set(opt).from(element).save().then(() => {
+                showToast('تم تحميل التقرير بنجاح!', 'success', 3000);
+                element.style.display = 'none';
+            });
+        }
+
+        // Navbar scroll effect
+        window.addEventListener('scroll', function() {
+            const navbar = document.querySelector('.navbar-custom');
+            if (window.scrollY > 50) {
+                navbar.classList.add('scrolled');
+            } else {
+                navbar.classList.remove('scrolled');
+            }
+        });
+
+        // Smooth scrolling for navigation links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+
+        // File upload functionality
+        const fileInput = document.getElementById('imageInput');
+        const uploadArea = document.getElementById('uploadArea');
+        const imagePreview = document.getElementById('imagePreview');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const loadingDiv = document.getElementById('loadingDiv');
+        const resultsSection = document.getElementById('results');
+        const analysisSteps = document.getElementById('analysisSteps');
+        const steps = document.querySelectorAll('.step');
+
+        // Drag and drop functionality
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+            showToast('يمكنك إفلات الصورة الآن', 'info', 2000);
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFileSelect(files[0]);
+            }
+        });
+
+        uploadArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) {
+                handleFileSelect(e.target.files[0]);
+            }
+        });
+
+        function handleFileSelect(file) {
+            if (file && file.type.startsWith('image/')) {
+                if (file.size > 10 * 1024 * 1024) {
+                    showToast('حجم الصورة كبير جداً. الحد الأقصى هو 10MB', 'error');
+                    return;
+                }
+                
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    imagePreview.src = e.target.result;
+                    imagePreview.style.display = 'block';
+                    analyzeBtn.style.display = 'inline-block';
+                    
+                    // Update upload area
+                    uploadArea.innerHTML = `
+                        <div class="upload-icon">
+                            <i class="fas fa-check-circle" style="color: #38ef7d;"></i>
+                        </div>
+                        <div class="upload-text" style="color: #38ef7d;">تم رفع الصورة بنجاح</div>
+                        <div class="upload-subtext">${file.name}</div>
+                        <div class="upload-subtext mt-2">اضغط لتغيير الصورة</div>
+                    `;
+                    
+                    // Update step 1
+                    steps[0].classList.add('completed');
+                    steps[1].classList.add('active');
+                    
+                    showToast('تم رفع الصورة بنجاح', 'success');
+                    showToast('يمكنك الآن بدء التحليل', 'info', 3000);
+                };
+                reader.readAsDataURL(file);
+            } else {
+                showToast('يرجى اختيار ملف صورة صالح', 'error');
+            }
+        }
+
+        function analyzeImage() {
+            // Hide analyze button and show loading
+            analyzeBtn.style.display = 'none';
+            loadingDiv.style.display = 'block';
+            
+            // Update steps
+            steps[1].classList.remove('active');
+            steps[1].classList.add('completed');
+            steps[2].classList.add('active');
+            
+            showToast('جاري تحميل خوارزميات الذكاء الاصطناعي...', 'info', 2000);
+            
+            // Simulate analysis steps
+            setTimeout(() => {
+                steps[2].classList.remove('active');
+                steps[2].classList.add('completed');
+                steps[3].classList.add('active');
+                
+                showToast('جاري تحليل البيانات الوصفية للصورة...', 'info', 2000);
+                
+                // Simulate analysis (replace with actual API call)
+                setTimeout(() => {
+                    showToast('جاري فحص علامات التعديل الرقمي...', 'info', 2000);
+                    
+                    setTimeout(() => {
+                        showResults();
+                    }, 1500);
+                }, 2000);
+            }, 2000);
+        }
+
+        function showResults() {
+            loadingDiv.style.display = 'none';
+            resultsSection.style.display = 'block';
+            
+            // Update steps
+            steps[3].classList.remove('active');
+            steps[3].classList.add('completed');
+            
+            // Simulate random results for demo
+            const isAuthentic = Math.random() > 0.3;
+            const confidence = Math.floor(Math.random() * 20) + 80;
+            
+            updateResults(isAuthentic, confidence);
+            
+            // Scroll to results
+            resultsSection.scrollIntoView({
+                behavior: 'smooth',
+                block: 'start'
+            });
+            
+            showToast('تم تحليل الصورة بنجاح', 'success');
+            showToast('يمكنك الآن تحميل التقرير الكامل', 'info', 3000);
+        }
+
+        function updateResults(isAuthentic, confidence) {
+            const resultCard = document.getElementById('resultCard');
+            const resultIcon = document.getElementById('resultIcon');
+            const resultText = document.getElementById('resultText');
+            const resultPercentage = document.getElementById('resultPercentage');
+            const progressBar = document.getElementById('progressBar');
+            const analysisDetails = document.getElementById('analysisDetails');
+
+            // Generate detailed analysis
+            const details = generateAnalysisDetails(isAuthentic);
+            
+            if (isAuthentic) {
+                resultCard.className = 'result-card result-authentic';
+                resultIcon.className = 'fas fa-check-circle me-2';
+                resultText.textContent = 'الصورة أصلية';
+                resultPercentage.className = 'result-percentage percentage-authentic';
+                resultPercentage.textContent = confidence + '%';
+                progressBar.className = 'progress-bar-custom progress-authentic';
+                progressBar.style.width = confidence + '%';
+                
+                showToast('تم التأكد من أصالة الصورة بنسبة ثقة عالية', 'success');
+            } else {
+                resultCard.className = 'result-card result-fake';
+                resultIcon.className = 'fas fa-exclamation-triangle me-2';
+                resultText.textContent = 'الصورة مشكوك في أصالتها';
+                resultPercentage.className = 'result-percentage percentage-fake';
+                resultPercentage.textContent = confidence + '%';
+                progressBar.className = 'progress-bar-custom progress-fake';
+                progressBar.style.width = confidence + '%';
+                
+                showToast('تم اكتشاف علامات تزييف في الصورة', 'warning');
+            }
+            
+            // Populate analysis details
+            analysisDetails.innerHTML = '';
+            details.forEach(detail => {
+                const detailItem = document.createElement('div');
+                detailItem.className = 'detail-item';
+                detailItem.innerHTML = `
+                    <div class="detail-icon ${detail.authentic ? 'authentic' : 'fake'}">
+                        <i class="fas ${detail.authentic ? 'fa-check' : 'fa-times'}"></i>
+                    </div>
+                    <div class="detail-text">${detail.text}</div>
+                    <div class="detail-value">${detail.value}</div>
+                `;
+                analysisDetails.appendChild(detailItem);
+            });
+        }
+
+        function generateAnalysisDetails(isAuthentic) {
+            const details = [
+                { text: 'تحليل البيانات الوصفية', value: isAuthentic ? 'سليمة' : 'مشبوهة', authentic: isAuthentic },
+                { text: 'تحليل ضغط الصورة', value: isAuthentic ? 'طبيعي' : 'غير طبيعي', authentic: isAuthentic },
+                { text: 'تحليل التدرج اللوني', value: isAuthentic ? 'متسق' : 'غير متسق', authentic: isAuthentic },
+                { text: 'تحليل الحواف والتفاصيل', value: isAuthentic ? 'واضحة' : 'مشوشة', authentic: isAuthentic },
+                { text: 'تحليل الضوء والظل', value: isAuthentic ? 'طبيعي' : 'غير طبيعي', authentic: isAuthentic },
+                { text: 'علامات التعديل الرقمي', value: isAuthentic ? 'غير موجودة' : 'موجودة', authentic: isAuthentic }
+            ];
+            
+            // Add some randomness to details
+            if (!isAuthentic) {
+                // For fake images, make some details appear authentic to simulate real analysis
+                const authenticCount = Math.floor(Math.random() * 2) + 1; // 1-2 authentic details
+                for (let i = 0; i < authenticCount; i++) {
+                    const randomIndex = Math.floor(Math.random() * details.length);
+                    details[randomIndex].authentic = true;
+                    details[randomIndex].value = details[randomIndex].value.replace('غير ', '').replace('مشبوهة', 'سليمة').replace('موجودة', 'غير موجودة');
+                }
+            }
+            
+            return details;
+        }
+
+        function resetAnalysis() {
+            // Reset all elements
+            imagePreview.style.display = 'none';
+            imagePreview.src = '';
+            analyzeBtn.style.display = 'none';
+            loadingDiv.style.display = 'none';
+            resultsSection.style.display = 'none';
+            fileInput.value = '';
+            
+            // Reset steps
+            steps.forEach(step => {
+                step.classList.remove('active', 'completed');
+            });
+            
+            // Reset upload area
+            uploadArea.innerHTML = `
+                <div class="upload-icon">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                </div>
+                <div class="upload-text">اضغط هنا لرفع الصورة</div>
+                <div class="upload-subtext">أو اسحب الصورة إلى هنا</div>
+                <div class="upload-subtext mt-2">الصيغ المدعومة: JPG, PNG, GIF (حد أقصى 10MB)</div>
+            `;
+            
+            // Scroll back to upload section
+            document.getElementById('scan').scrollIntoView({
+                behavior: 'smooth',
+                block: 'start'
+            });
+            
+            showToast('تم إعادة تعيين التحليل', 'success');
+        }
+
+        // Contact form submission
+        document.getElementById('contactForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Simple form validation and submission simulation
+            const formData = new FormData(this);
+            
+            // Show success message
+            showToast('تم إرسال رسالتك بنجاح! سنتواصل معك قريباً.', 'success');
+            
+            // Reset form
+            this.reset();
+        });
+
+        // Add animation on scroll
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, observerOptions);
+
+        // Observe feature cards
+        document.querySelectorAll('.feature-card').forEach((card, index) => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(50px)';
+            card.style.transition = `opacity 0.6s ease ${index * 0.1}s, transform 0.6s ease ${index * 0.1}s`;
+            observer.observe(card);
+        });
+
+        // Additional CSS for form inputs
+        const style = document.createElement('style');
+        style.textContent = `
+            .glass-input {
+                background: var(--glass-bg) !important;
+                border: 1px solid var(--glass-border) !important;
+                border-radius: 10px !important;
+                color: var(--text-primary) !important;
+                padding: 12px 15px !important;
+            }
+            
+            .glass-input::placeholder {
+                color: var(--text-secondary) !important;
+            }
+            
+            .glass-input:focus {
+                background: var(--glass-bg) !important;
+                border-color: var(--text-primary) !important;
+                box-shadow: 0 0 0 0.2rem rgba(255, 255, 255, 0.1) !important;
+                color: var(--text-primary) !important;
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Add typing effect to hero title
+        function typeWriter(element, text, speed = 100) {
+            let i = 0;
+            element.innerHTML = '';
+            
+            function type() {
+                if (i < text.length) {
+                    element.innerHTML += text.charAt(i);
+                    i++;
+                    setTimeout(type, speed);
+                }
+            }
+            
+            type();
+        }
+
+        // Initialize typing effect when page loads
+        window.addEventListener('load', () => {
+            const heroTitle = document.querySelector('.hero-content h1');
+            const originalText = heroTitle.textContent;
+            typeWriter(heroTitle, originalText, 80);
+            
+            // Setup screenshot detection
+            setupScreenshotDetection();
+            
+            // Show welcome notification
+            setTimeout(() => {
+                showToast('مرحباً بك في DeepGuard! نظام متقدم للكشف عن الصور المزيفة', 'info', 5000);
+            }, 2000);
+        });
+
+        // Add particles background effect
+        function createParticles() {
+            const particlesContainer = document.createElement('div');
+            particlesContainer.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                pointer-events: none;
+                z-index: -1;
+            `;
+            
+            for (let i = 0; i < 50; i++) {
+                const particle = document.createElement('div');
+                particle.style.cssText = `
+                    position: absolute;
+                    width: 4px;
+                    height: 4px;
+                    background: rgba(255, 255, 255, 0.1);
+                    border-radius: 50%;
+                    top: ${Math.random() * 100}%;
+                    left: ${Math.random() * 100}%;
+                    animation: float ${5 + Math.random() * 10}s linear infinite;
+                `;
+                particlesContainer.appendChild(particle);
+            }
+            
+            document.body.appendChild(particlesContainer);
+        }
+
+        // Add float animation for particles
+        const particleStyle = document.createElement('style');
+        particleStyle.textContent = `
+            @keyframes float {
+                0% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+                10% { opacity: 1; }
+                90% { opacity: 1; }
+                100% { transform: translateY(-100px) rotate(360deg); opacity: 0; }
+            }
+        `;
+        document.head.appendChild(particleStyle);
+
+        // Initialize particles
+        createParticles();
+
+        // Add hover effects for social links
+        document.querySelectorAll('.social-link').forEach(link => {
+            link.addEventListener('mouseenter', function() {
+                this.style.transform = 'translateY(-5px) scale(1.1)';
+                this.style.boxShadow = '0 10px 20px rgba(0,0,0,0.3)';
+            });
+            
+            link.addEventListener('mouseleave', function() {
+                this.style.transform = 'translateY(0) scale(1)';
+                this.style.boxShadow = 'none';
+            });
+        });
+
+        console.log('🛡️ DeepGuard - نظام حماية الصور من التزييف العميق');
+        console.log('⚡ تم التطوير بواسطة: محمد علاء');
+        console.log('🚀 العام: 2025');
+    </script>
+</body>
+</html>
